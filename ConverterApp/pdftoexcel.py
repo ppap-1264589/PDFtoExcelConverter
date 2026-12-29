@@ -146,6 +146,39 @@ def _norm_text(value):
     return value
 
 
+# Khoảng hở (tính theo cỡ chữ) từ mức này trở lên được coi là một dấu cách
+SPACE_GAP_RATIO = 0.18
+# Giống cờ mặc định, nhưng tách ligature (vd. "ﬀ" -> "ff")
+TEXT_FLAGS = fitz.TEXTFLAGS_TEXT & ~fitz.TEXT_PRESERVE_LIGATURES
+
+
+def _get_blocks(page, clip=None):
+    """
+    Đọc text bằng fitz và bù lại dấu cách bị thiếu dựa trên tọa độ glyph.
+    Trả về list (bbox, text) theo từng block.
+    """
+    blocks = []
+    raw = page.get_text("rawdict", clip=clip, flags=TEXT_FLAGS)
+    for block in raw["blocks"]:
+        lines = []
+        for line in block.get("lines", []):
+            text = ""
+            prev_x1 = None
+            horizontal = line["dir"][0] > 0.99
+            for span in line["spans"]:
+                for ch in span["chars"]:
+                    x0, x1 = ch["bbox"][0], ch["bbox"][2]
+                    if (horizontal and prev_x1 is not None
+                            and x0 - prev_x1 >= SPACE_GAP_RATIO * span["size"]
+                            and not text[-1:].isspace() and not ch["c"].isspace()):
+                        text += " "
+                    text += ch["c"]
+                    prev_x1 = x1
+            lines.append(text)
+        blocks.append((block["bbox"], "\n".join(lines)))
+    return blocks
+
+
 def _extract_tables_with_fitz(pdf, fdoc):
     """
     Dùng pdfplumber CHỈ để dò cấu trúc bảng (tọa độ ô: page.find_tables()),
@@ -159,6 +192,7 @@ def _extract_tables_with_fitz(pdf, fdoc):
     """
     tables_per_page = []  # [(rows, bbox_list)] theo từng trang
     for page_num, page in enumerate(pdf.pages):
+        logger.info(f"Page {page_num + 1}/{len(pdf.pages)}: detecting and reading tables")
         fpage = fdoc[page_num]
         found_tables = page.find_tables()
         page_tables = []
@@ -172,7 +206,7 @@ def _extract_tables_with_fitz(pdf, fdoc):
                         row_vals.append("")
                         continue
                     rect = fitz.Rect(*cell)
-                    cell_text = fpage.get_text("text", clip=rect).strip()
+                    cell_text = "\n".join(t for _, t in _get_blocks(fpage, rect)).strip()
                     row_vals.append(_norm_text(cell_text))
                 rows.append(row_vals)
             if rows:
@@ -205,11 +239,11 @@ def extract_pdf_content(pdf_path):
             for page_num, page in enumerate(pdf.pages):
                 fpage = fdoc[page_num]
                 page_tables, table_bboxes = tables_per_page[page_num]
+                logger.info(f"Page {page_num + 1}/{len(pdf.pages)}: reading text outside tables")
 
                 # Lấy chữ ngoài bảng bằng fitz, bỏ qua block nằm trong vùng bảng
                 text_lines = []
-                for block in fpage.get_text("blocks"):
-                    x0, y0, x1, y1, text = block[0], block[1], block[2], block[3], block[4]
+                for (x0, y0, x1, y1), text in _get_blocks(fpage):
                     inside_table = any(
                         x0 >= bx0 - 1 and y0 >= by0 - 1 and x1 <= bx1 + 1 and y1 <= by1 + 1
                         for bx0, by0, bx1, by1 in table_bboxes
