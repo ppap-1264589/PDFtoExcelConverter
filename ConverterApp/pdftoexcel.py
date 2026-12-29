@@ -332,7 +332,7 @@ def write_tables_to_excel(tables, excel_path):
 
         for col_num, column_header in enumerate(df.columns, start=1):
             if column_header:
-                cell = sheet.cell(row=1, column=col_num, value=column_header)
+                cell = sheet.cell(row=1, column=col_num, value=clean_text(column_header))
                 cell.font = title_font
                 cell.alignment = alignment
                 cell.fill = header_fill
@@ -340,7 +340,7 @@ def write_tables_to_excel(tables, excel_path):
 
         for row_num, (_, row) in enumerate(df.iterrows(), start=2):
             for col_num, value in enumerate(row, start=1):
-                cell = sheet.cell(row=row_num, column=col_num, value=value)
+                cell = sheet.cell(row=row_num, column=col_num, value=clean_text(value))
                 cell.font = info_font
                 cell.alignment = alignment
                 current_width = sheet.column_dimensions[get_column_letter(col_num)].width
