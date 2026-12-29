@@ -1,6 +1,10 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-# Latest Update v0.3.0 -> v0.3.1
+# Latest Update v0.3.1 -> v0.3.2
+
+## Release Notes 29/12/2026: v0.3.2
+- Dependency Update: Pinned PyMuPDF to version 1.27.2.3. This keeps the application build lightweight by excluding unnecessary AI features introduced in newer releases.
+
 ## Release Notes 09/10/2026: v0.3.1
 - Fixed several issues when writing Vietnamese text from PDF files to Excel and CSV.
 - Automatically removes unsupported or potentially problematic characters (such as null characters) from the converted output for improved compatibility.
@@ -42,7 +46,8 @@ The desktop launcher runs the Flask application with Waitress. When multiple fil
 
 ## Table of Contents
 
-- [Latest Update v0.3.0 → v0.3.1](#latest-update-v030---v031)
+- [Latest Update v0.3.1 → v0.3.2](#latest-update-v031---v032)
+  - [Release Notes 29/12/2026: v0.3.2](#release-notes-29122026-v032) 
   - [Release Notes 09/10/2026: v0.3.1](#release-notes-09102026-v031)
 - [PDF to Excel Converter](#pdf-to-excel-converter)
   - [Introduction](#introduction)
