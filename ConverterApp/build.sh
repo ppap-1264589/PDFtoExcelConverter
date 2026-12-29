@@ -13,6 +13,9 @@
 ###############################################################################
 set -e # dừng ngay nếu có lệnh nào lỗi
 
+trap 'echo; read -r -p "Nhấn Enter để đóng..."' EXIT
+cd "$(dirname "$0")"   # luôn chạy đúng thư mục chứa build.sh
+
 APP_NAME="PDFtoExcelConverter"
 ENTRY_POINT="launcher.py"
 ICON_PATH="static/icon.ico"
@@ -26,10 +29,10 @@ python --version
 
 echo "==> [2/5] Tạo/kích hoạt virtual environment (.venv)..."
 # Nếu máy có nhiều bản Python (qua Python Launcher "py"), có thể ép dùng
-# bản ổn định (vd 3.12) thay vì bản quá mới chưa đủ wheel dựng sẵn cho các
+# bản ổn định (vd 3.14) thay vì bản quá mới chưa đủ wheel dựng sẵn cho các
 # gói C-extension như PyMuPDF/pandas, gây build từ source cực chậm hoặc treo.
-# Bỏ comment dòng dưới và đổi số version nếu máy bạn có "py -3.12":
-# PYTHON_CMD="py -3.12"
+# Bỏ comment dòng dưới và đổi số version nếu máy bạn có "py -3.14":
+# PYTHON_CMD="py -3.14"
 PYTHON_CMD="${PYTHON_CMD:-python}"
 
 if [ ! -d ".venv" ]; then
@@ -50,9 +53,9 @@ if pip show pyinstaller > /dev/null 2>&1 && [ -f "$HASH_FILE" ] && [ "$(cat "$HA
     echo "    -> Không phát hiện thay đổi trong requirements.txt. Bỏ qua cài đặt để tiết kiệm thời gian."
 else
     echo "    -> Phát hiện môi trường mới hoặc requirements.txt đã đổi. Đang cài đặt..."
-    pip install --upgrade pip
-    pip install -r requirements.txt
-    pip install pyinstaller
+    python -m pip install --upgrade pip
+    python -m pip install -r requirements.txt
+    python -m pip install pyinstaller
     
     # Lưu lại hash mới sau khi cài thành công
     echo "$CURRENT_HASH" > "$HASH_FILE"
@@ -71,12 +74,8 @@ pyinstaller \
     --add-data "templates;templates" \
     --add-data "static;static" \
     --hidden-import "pdfplumber" \
-    --hidden-import "fitz" \
+    --hidden-import "pymupdf" \
     --hidden-import "openpyxl.cell._writer" \
-    --collect-submodules "pdfplumber" \
-    --collect-data "pdfplumber" \
-    --collect-data "fitz" \
-    --collect-submodules "waitress" \
     "$ENTRY_POINT"
 
 echo ""

@@ -2,6 +2,6 @@ pdfplumber
 openpyxl
 Werkzeug
 Flask
-PyMuPDF
+PyMuPDF==1.27.2.3
 pandas
 waitress

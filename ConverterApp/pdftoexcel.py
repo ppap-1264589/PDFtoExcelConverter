@@ -11,7 +11,7 @@ from functools import wraps
 import threading
 
 import pdfplumber
-import fitz
+import pymupdf as fitz
 import pandas as pd
 from flask import Flask, render_template, request, send_file, jsonify
 from werkzeug.utils import secure_filename
